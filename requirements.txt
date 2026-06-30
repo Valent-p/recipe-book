@@ -1,0 +1,10 @@
+fastapi[standard] >= 0.138.1
+uvicorn >= 0.49.0
+sqlalchemy>=2.0.0
+alembic >= 1.18.5
+
+pwdlib[argon2] >= 0.3.0
+bcrypt >= 4.3.0
+
+pyjwt >= 2.13.0
+python-multipart
