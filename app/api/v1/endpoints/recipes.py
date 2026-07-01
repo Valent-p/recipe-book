@@ -14,6 +14,35 @@ from ....models.users import User
 
 router = APIRouter()
 
+
+@router.delete("/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_recipe(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    query = select(Recipe).where(Recipe.id == recipe_id)
+    result = db.execute(query)
+    recipe = result.scalar_one_or_none()
+    
+    if recipe is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+    
+    if recipe.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to delete this item"
+        )
+        
+    # Delete and commit
+    db.delete(item)
+    db.commit()
+    
+    return None
+
 @router.post("/create", response_model=RecipeResponse)
 def create_recipe(recipe: RecipeCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     new_recipe = Recipe (
@@ -27,7 +56,6 @@ def create_recipe(recipe: RecipeCreate, current_user: User = Depends(get_current
     db.commit()
     db.refresh(new_recipe)
     return new_recipe
-
 
 @router.get("/", response_model=List[RecipeResponse])
 def get_recipes(
