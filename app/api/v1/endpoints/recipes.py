@@ -8,7 +8,8 @@ from ....schema.recipes import (
     RecipeResponse,
     RecipeCreate,
     RecipeSortBy,
-    RecipeSortOrder
+    RecipeSortOrder,
+    RecipeUpdate
 )
 
 from ....models.recipes import Recipe
@@ -48,7 +49,7 @@ async def delete_recipe(
     await db.commit()
     return None
 
-@router.post("/create", response_model=RecipeResponse)
+@router.post("/", response_model=RecipeResponse)
 async def create_recipe(
     recipe: RecipeCreate,
     current_user: User = Depends(get_current_user),
@@ -67,6 +68,41 @@ async def create_recipe(
     await db.refresh(new_recipe)
 
     return new_recipe
+
+
+@router.patch("/{recipe_id}")
+async def update_item(
+    recipe_id: int,
+    recipe_data: RecipeUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Fetch existing item
+    result = await db.execute(select(Recipe).where(Recipe.id == recipe_id))
+    db_recipe = result.scalar_one_or_none()
+    
+    if db_recipe is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+
+    if db_recipe.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update this item"
+        )
+    
+    # Update attributes dynamically based on the request payload
+    update_data = recipe_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_recipe, key, value)
+
+    # Commit changes
+    await db.commit()
+    await db.refresh(db_recipe)
+    return db_recipe
+
 
 @router.get("/", response_model=List[RecipeResponse])
 async def get_recipes(
@@ -125,3 +161,23 @@ async def get_recipes(
         )
 
     return recipes
+
+@router.get("/single/{recipe_id}", response_model=RecipeResponse)
+async def get_single_recipe(
+    recipe_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(Recipe)
+        .where(Recipe.id == recipe_id)
+    )
+    
+    db_recipe = result.scalar_one_or_none()
+    
+    if db_recipe is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+
+    return db_recipe

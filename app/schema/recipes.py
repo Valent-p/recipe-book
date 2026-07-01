@@ -15,6 +15,11 @@ class RecipeCreate(BaseModel):
     description: str
     content: str
 
+class RecipeUpdate(BaseModel):
+    title: str
+    description: str
+    content: str
+
 class RecipeResponse(RecipeCreate):
     id: int
     user_id: int
